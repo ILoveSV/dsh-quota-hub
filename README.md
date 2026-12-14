@@ -20,10 +20,11 @@ plugin/                 已装插件本体（link 到 profile 的 node_modules/@
   docs/DETAIL.md        端点实测明细、路由、config 键、已知边界
 tools/                  外部工具（只有这些脚本可以改 profile 文件）
   selfcheck-host.mjs    离线/真实自检：假 ctx + 假 webServer 驱动 apply()
-  route-check.mjs       打 127.0.0.1:9004 确认宿主半是否挂载（404=未装，401/200=已挂载）
+  route-check.mjs       确认宿主半是否挂载（404=未装，401/200=已挂载）；端口自适应
   sync-model-names.mjs  把快照里的真实额度写进 profile 的模型名（默认 dry-run）
   modelscope-daily.mjs  每日魔粒：开首页触发登录奖励 + 复查余额（需浏览器登录态）
   probe-*.mjs           端点考古脚本（复现各家结论用）
+  legacy/               成型前的历史脚本，仅存档（见 legacy/README.md）
 ```
 
 ## 安装（本机实测方式）
@@ -60,7 +61,9 @@ GUI 同源页 CSP 为 `connect-src 'self'`，客户端只能打本机宿主，�
 | `GET /magicube/balance[?fresh=1]` | 旧插件兼容口径 `{ok,status,balance,error,http,cached,at}` |
 | 其他 | 404（带 routes 列表）；非 GET → 405，OPTIONS → 204 |
 
-所有响应带 `cache-control: no-store`。匿名打 `http://127.0.0.1:9004/quota/summary` 返回 **401 `unauthorized`**（宿主鉴权），这就是「已挂载」的判据；GUI 内 fetch 自带会话，能拿到 200。
+所有响应带 `cache-control: no-store`。匿名打 `http://127.0.0.1:<GUI_PORT>/quota/summary` 返回 **401 `unauthorized`**（宿主鉴权），这就是「已挂载」的判据；GUI 内 fetch 自带会话，能拿到 200。
+
+> GUI 端口每次启动可能不同（实测遇到过 9004、10135）。`tools/route-check.mjs` 会按 `DSH_GUI_URL` → 9004 → 10135 → 8080 → 3000 顺序探测，也可直接传 base 或 `--cookie "<会话cookie>"` 复验 200 业务 JSON。
 
 ## 配置键（profile patch 的 `config`）
 
@@ -105,4 +108,6 @@ $e="D:/DSH/DeepSeek Harness.exe"        # 本机无 node，用 DSH 自带 Electr
 - 渲染层无法自证：本机没有浏览器控制工具，GUI 里徽章 / 明细 / 聚合行的实际显示需刷新页面人工确认。
 - 每日「领魔粒」需要浏览器登录态，插件只做只读余额查询；领取由 `tools/modelscope-daily.mjs` + 定时任务完成。
 - 模型下拉 slot 是 list 注册，只能追加聚合行，无法逐模型显示各自余额（逐模型数字走 `tools/sync-model-names.mjs` 写进模型名）。
+- **模型名里的数字要重启 DSH 才在模型列表生效**：模型列表是 LLM 插件启动时读的静态配置，patch 改名当天不热更。数字也只在该脚本运行时刷新，所以本机挂了每日定时任务跑 `--live --write`，最坏滞后一天 + 一次重启。
+- 数字换个新鲜口径要等宿主快照刷新（`ttlMs` 120s / 后台 `refreshMs` 300s）；`sync-model-names.mjs --live` 会强制刷新后再读，避免拿到旧值。
 - `conversation.composer.dock` 里 fixed overlay 会被裁切，明细采用内联展开（maxWidth 560 / maxHeight 260）。
