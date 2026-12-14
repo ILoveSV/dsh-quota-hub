@@ -220,24 +220,31 @@ window.__ModuleLoader__.load({
       const s = useQuota();
       const t = props.lang === 'en' ? L.en : L.zh;
       const [hover, bind] = useHover();
+      const [detailOpen, setDetailOpen] = React.useState(false);
+      const mainText = headline(s, t);
+      const updated = s.at ? stampText(s.at) : '';
+      const failText = s.error ? t.fail + ': ' + s.error : '';
       return h('div', Object.assign({
         role: 'menuitem',
-        title: s.error ? t.fail + ': ' + s.error : (s.at ? t.updated + ' ' + stampText(s.at) : t.open),
-        onClick: function (ev) { ev.stopPropagation(); refresh(true); },
+        title: failText || (updated ? t.updated + ' ' + updated : t.open),
+        onClick: function (ev) { ev.stopPropagation(); setDetailOpen(function (v) { return !v; }); },
       }, bind, {
         style: {
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
+          display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 2,
           width: '100%', padding: '6px 10px', borderRadius: 8, boxSizing: 'border-box',
           cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, lineHeight: '20px',
           color: 'var(--dsw-alias-label-primary)',
           background: hover ? 'var(--dsw-alias-bg-layer-2)' : 'transparent',
         },
       }),
-        h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--dsw-alias-label-secondary)' } },
-          h('span', { style: Object.assign({}, dot, { background: dotColor(s.status === 'error' ? 'error' : 'ok') }) }),
-          t.row,
+        h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 } },
+          h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--dsw-alias-label-secondary)' } },
+            h('span', { style: Object.assign({}, dot, { background: dotColor(s.status === 'error' ? 'error' : 'ok') }) }),
+            t.row,
+          ),
+          h('span', { style: Object.assign({}, strong, { fontVariantNumeric: 'tabular-nums' }) }, mainText),
         ),
-        h('span', { style: Object.assign({}, strong, { fontVariantNumeric: 'tabular-nums' }) }, headline(s, t)),
+        detailOpen ? h(DetailList, { t: t, providers: s.providers, updated: updated }) : null,
       );
     }
 
