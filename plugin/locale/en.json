@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Quota hub",
+    "description": "Aggregates free-tier quotas from ModelScope, Tencent TokenHub and other providers under the composer.",
+    "detail": "docs/DETAIL.md"
+  }
+}

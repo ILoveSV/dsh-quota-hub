@@ -1,0 +1,14 @@
+node_modules/
+*.log
+tools/output/
+*.key
+*.pem
+*.p12
+SecretKey.csv
+api-keys.env
+quota-snapshot.json
+magicube-snapshot.json
+*.bak
+*.bak-*
+.DS_Store
+Thumbs.db
